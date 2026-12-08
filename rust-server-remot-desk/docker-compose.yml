@@ -1,114 +1,21 @@
 services:
-  rustdesk-console:
-    image: ${CONSOLE_IMAGE_REGISTRY:-docker.io}/databk/rustdesk-console:latest
-    restart: unless-stopped
-    environment:
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
-      DB_TYPE: ${DB_TYPE:-sqlite}
-      DB_MIGRATE_ON_START: ${DB_MIGRATE_ON_START:-1}
-      LOG_LEVEL: ${LOG_LEVEL:-log}
-      TRUSTED_PROXY: ${TRUSTED_PROXY:-true}
-      DB_LOG: ${DB_LOG:-errors}
-      DB_SLOW_QUERY_MS: ${DB_SLOW_QUERY_MS:-1000}
-      DB_HOST: ${DB_HOST:-localhost}
-      DB_PORT: ${DB_PORT:-3306}
-      DB_USERNAME: ${DB_USERNAME:-rustdesk_console}
-      DB_PASSWORD: ${DB_PASSWORD:-}
-      DB_DATABASE: ${DB_DATABASE:-rustdesk_console}
-      SYSTEM_UPDATE_MYSQL_EXCLUSIVE_SCHEMA: ${SYSTEM_UPDATE_MYSQL_EXCLUSIVE_SCHEMA:-false}
-      SYSTEM_UPDATE_SOCKET: /run/rustdesk-console-updater/control.sock
-      SYSTEM_UPDATE_MAINTENANCE_FILE: /var/lib/rustdesk-console-maintenance/maintenance.json
-
-    volumes:
-      - ./data:/data
-      - updater-ipc:/run/rustdesk-console-updater:ro
-      - updater-maintenance:/var/lib/rustdesk-console-maintenance:ro
-    networks:
-      - default
-      - rustdesk
-
-  rustdesk-console-web:
-    image: ${CONSOLE_IMAGE_REGISTRY:-docker.io}/databk/rustdesk-console-web:latest
-    ports:
-      - '21114:80'
-    environment:
-      - BACKEND_URL=http://rustdesk-console:3000
-    depends_on:
-      - rustdesk-console
-    restart: unless-stopped
-
-  updater:
-    image: ${CONSOLE_IMAGE_REGISTRY:-docker.io}/databk/rustdesk-console:latest
-    profiles: [updater]
-    restart: unless-stopped
-    command: ['--system-update-mode=docker-daemon']
-    environment:
-      SYSTEM_UPDATE_ROLE: updater
-      SYSTEM_UPDATE_STATE_DIR: /var/lib/rustdesk-console-updater/state
-      SYSTEM_UPDATE_IPC_DIR: /run/rustdesk-console-updater
-      SYSTEM_UPDATE_MAINTENANCE_FILE: /var/lib/rustdesk-console-maintenance/maintenance.json
-      SYSTEM_UPDATE_SOCKET_GID: 1000
-      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-      HTTPS_PROXY: ${HTTPS_PROXY:-}
-      NO_PROXY: ${NO_PROXY:-}
-      SYSTEM_UPDATE_BACKUP_RETENTION: ${SYSTEM_UPDATE_BACKUP_RETENTION:-3}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./data:/data
-      - updater-state:/var/lib/rustdesk-console-updater
-      - updater-ipc:/run/rustdesk-console-updater
-      - updater-maintenance:/var/lib/rustdesk-console-maintenance
-    healthcheck:
-      disable: true
-
   hbbs:
-    image: databk/rustdesk-server:latest
-    profiles: [server]
     container_name: hbbs
-    command: ['hbbs', '-r', '${RUSTDESK_RELAY_ADDRESS:-}']
-    working_dir: /data
-    restart: unless-stopped
-    environment:
-      HOME: /data
-      RD_MANAGEMENT_BIND: 0.0.0.0:21120
-      RD_MANAGEMENT_TOKEN: ${SERVER_MANAGEMENT_TOKEN:-}
-      RD_MANAGEMENT_DIR: /data/management
-    ports:
-      - '21115:21115'
-      - '21116:21116'
-      - '21116:21116/udp'
-      - '21118:21118'
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs
     volumes:
-      - ./data/server:/data
-    networks:
-      - rustdesk
+      - ${DATA:-./data}:/root
+    network_mode: "host"
+
+    depends_on:
+      - hbbr
+    restart: unless-stopped
 
   hbbr:
-    image: databk/rustdesk-server:latest
-    profiles: [server]
     container_name: hbbr
-    command: ['hbbr']
-    working_dir: /data
-    restart: unless-stopped
-    environment:
-      HOME: /data
-      RD_HBBS_API_URL: ws://hbbs:21120/v1/control
-      RD_MANAGEMENT_TOKEN: ${SERVER_MANAGEMENT_TOKEN:-}
-      RD_RELAY_ID: relay-1
-      RD_RELAY_ADDRESS: ${RUSTDESK_RELAY_ADDRESS:-}
-    ports:
-      - '21117:21117'
-      - '21119:21119'
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr
     volumes:
-      - ./data/server-relay:/data
-    networks:
-      - rustdesk
-
-networks:
-  rustdesk: {}
-
-volumes:
-  updater-state: {}
-  updater-ipc: {}
-  updater-maintenance: {}
+      - ${DATA:-./data}:/root
+    network_mode: "host"
+    restart: unless-stopped
