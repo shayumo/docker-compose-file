@@ -21,7 +21,7 @@ services:
       SYSTEM_UPDATE_MAINTENANCE_FILE: /var/lib/rustdesk-console-maintenance/maintenance.json
 
     volumes:
-      - data-dir:/data
+      - ./data:/data
       - updater-ipc:/run/rustdesk-console-updater:ro
       - updater-maintenance:/var/lib/rustdesk-console-maintenance:ro
     networks:
@@ -55,7 +55,7 @@ services:
       SYSTEM_UPDATE_BACKUP_RETENTION: ${SYSTEM_UPDATE_BACKUP_RETENTION:-3}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - data-dir:/data
+      - ./data:/data
       - updater-state:/var/lib/rustdesk-console-updater
       - updater-ipc:/run/rustdesk-console-updater
       - updater-maintenance:/var/lib/rustdesk-console-maintenance
@@ -80,7 +80,7 @@ services:
       - '21116:21116/udp'
       - '21118:21118'
     volumes:
-      - data-dir/server:/data
+      - ./data/server:/data
     networks:
       - rustdesk
 
@@ -101,7 +101,7 @@ services:
       - '21117:21117'
       - '21119:21119'
     volumes:
-      - data-dir/server-relay:/data
+      - ./data/server-relay:/data
     networks:
       - rustdesk
 
@@ -112,9 +112,3 @@ volumes:
   updater-state: {}
   updater-ipc: {}
   updater-maintenance: {}
-  data-dir:
-    driver: local
-    driver_opts:
-      type: 'none'
-      device: ${DATA_DIR:-./data}
-      o: 'bind'  
