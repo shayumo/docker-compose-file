@@ -1,0 +1,9 @@
+services:
+  agent2api:
+    image: aimodcc/agent2api:latest
+    container_name: agent2api
+    restart: unless-stopped
+    ports:
+      - "$PORT-3065:3065"
+    volumes:
+      - ${DATA_DIR-./data}:/data
